@@ -84,6 +84,20 @@ const CYCLING_ROUTES = {
   archive: 'cycling-routes-r3.pmtiles',
   attribution: '© OpenStreetMap contributors'
 };
+const CYCLING_SEA_CONNECTIONS = [
+  {
+    id: 'roslax-torsholma',
+    from: [21.33517, 60.23341],
+    control: [21.05, 60.27],
+    to: [21.07092, 60.36376]
+  },
+  {
+    id: 'teersalo-hakkenpaa',
+    from: [21.69396, 60.4674],
+    control: [21.66937, 60.50065],
+    to: [21.61341, 60.49925]
+  }
+];
 const landcoverParameter = mapParameters.get('landcover');
 const COMPLEMENTARY_LANDCOVER_ENABLED = !SHOW_MAP_DEBUG || landcoverParameter !== '0';
 const COMPLEMENTARY_FOREST_ENABLED = COMPLEMENTARY_LANDCOVER_ENABLED;
@@ -119,7 +133,9 @@ const CYCLING_LAYER_IDS = [
   'cycling-route-regional-unpaved-casing',
   'cycling-route-regional-unpaved',
   'cycling-route-major-unpaved-casing',
-  'cycling-route-major-unpaved'
+  'cycling-route-major-unpaved',
+  'cycling-sea-connection-line',
+  'cycling-sea-connection-symbol'
 ];
 const distanceSignTextSize = zoom => {
   const progress = Math.max(0, Math.min(1,
@@ -814,6 +830,88 @@ function addComplementaryLandcover(map, tuning) {
   }, beforeLayer);
 }
 
+function cyclingSeaConnectionData() {
+  const features = [];
+  CYCLING_SEA_CONNECTIONS.forEach(({ id, from, control, to }) => {
+    const coordinates = Array.from({ length: 33 }, (_, index) => {
+      const t = index / 32;
+      const inverse = 1 - t;
+      return [
+        inverse * inverse * from[0] + 2 * inverse * t * control[0] + t * t * to[0],
+        inverse * inverse * from[1] + 2 * inverse * t * control[1] + t * t * to[1]
+      ];
+    });
+    features.push({
+      type: 'Feature',
+      properties: { id, kind: 'connection' },
+      geometry: { type: 'LineString', coordinates }
+    });
+    features.push({
+      type: 'Feature',
+      properties: { id, kind: 'symbol' },
+      geometry: { type: 'Point', coordinates: coordinates[16] }
+    });
+  });
+  return { type: 'FeatureCollection', features };
+}
+
+function addCyclingSeaConnectionImage(map) {
+  if (map.hasImage('cycling-sea-connection')) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const context = canvas.getContext('2d');
+  const green = '#176b4d';
+  const water = '#4d9fb4';
+
+  context.beginPath();
+  context.arc(32, 32, 28, 0, Math.PI * 2);
+  context.fillStyle = '#ffffff';
+  context.fill();
+  context.strokeStyle = green;
+  context.lineWidth = 4;
+  context.stroke();
+
+  context.strokeStyle = green;
+  context.lineWidth = 3;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.beginPath();
+  context.arc(19, 27, 7, 0, Math.PI * 2);
+  context.moveTo(50, 27);
+  context.arc(43, 27, 7, 0, Math.PI * 2);
+  context.moveTo(19, 27);
+  context.lineTo(29, 17);
+  context.lineTo(35, 27);
+  context.lineTo(19, 27);
+  context.moveTo(29, 17);
+  context.lineTo(40, 17);
+  context.lineTo(43, 27);
+  context.moveTo(26, 14);
+  context.lineTo(32, 14);
+  context.moveTo(40, 17);
+  context.lineTo(43, 13);
+  context.lineTo(47, 13);
+  context.stroke();
+
+  context.strokeStyle = water;
+  context.lineWidth = 2.5;
+  [41, 47].forEach(y => {
+    context.beginPath();
+    context.moveTo(13, y);
+    context.bezierCurveTo(17, y - 3, 21, y + 3, 25, y);
+    context.bezierCurveTo(29, y - 3, 33, y + 3, 37, y);
+    context.bezierCurveTo(41, y - 3, 45, y + 3, 51, y);
+    context.stroke();
+  });
+
+  map.addImage(
+    'cycling-sea-connection',
+    context.getImageData(0, 0, 64, 64),
+    { pixelRatio: 2 }
+  );
+}
+
 function addCyclingLayers(map) {
   if (!map.getSource('cycling-routes')) {
     const archiveUrl = new URL(`/data/tiles/${CYCLING_ROUTES.archive}`, window.location.origin);
@@ -823,6 +921,13 @@ function addCyclingLayers(map) {
       attribution: CYCLING_ROUTES.attribution
     });
   }
+  if (!map.getSource('cycling-sea-connections')) {
+    map.addSource('cycling-sea-connections', {
+      type: 'geojson',
+      data: cyclingSeaConnectionData()
+    });
+  }
+  addCyclingSeaConnectionImage(map);
   if (map.getLayer('cycling-cycleway')) return;
 
   const beforeLayer = map.getStyle().layers.find(layer => (
@@ -1008,6 +1113,34 @@ function addCyclingLayers(map) {
     opacity: 0.55,
     casingOpacity: 0.65
   });
+  map.addLayer({
+    id: 'cycling-sea-connection-line',
+    type: 'line',
+    source: 'cycling-sea-connections',
+    minzoom: 8,
+    filter: ['==', ['get', 'kind'], 'connection'],
+    layout: { ...visibility, 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': '#176b4d',
+      'line-opacity': 0.65,
+      'line-width': ['interpolate', ['linear'], ['zoom'], 7, 2, 11, 3.4],
+      'line-dasharray': [2.5, 2]
+    }
+  }, beforeLayer);
+  map.addLayer({
+    id: 'cycling-sea-connection-symbol',
+    type: 'symbol',
+    source: 'cycling-sea-connections',
+    minzoom: 10,
+    filter: ['==', ['get', 'kind'], 'symbol'],
+    layout: {
+      ...visibility,
+      'icon-image': 'cycling-sea-connection',
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 7, 0.82, 10, 1.05],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true
+    }
+  }, beforeLayer);
 }
 
 function setCyclingVisibility(map, mapTypeId) {
