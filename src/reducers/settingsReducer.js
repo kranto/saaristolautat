@@ -33,7 +33,7 @@ initialSettings = {
 };
 
 // Migrate saved settings for retired map types to the default base map.
-if (!["openfreemap", "openfreemapTerrain", "OSM"].includes(initialSettings.mapTypeId)) {
+if (!["openfreemap", "openfreemapTerrain", "cycling", "OSM"].includes(initialSettings.mapTypeId)) {
   initialSettings.mapTypeId = 'openfreemap';
 }
 

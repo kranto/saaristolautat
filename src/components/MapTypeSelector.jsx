@@ -9,11 +9,12 @@ class MapTypeSelector extends Component {
         this.state = { open: false, hasOpened: props.settingsOpen }
     }
 
-    mapTypes = ["openfreemap", "openfreemapTerrain", "OSM"];
+    mapTypes = ["openfreemap", "openfreemapTerrain", "cycling", "OSM"];
 
     previewImages = {
         openfreemap: "/img/openfreemap.png?v=1",
         openfreemapTerrain: "/img/openfreemap-terrain-options.png?v=1",
+        cycling: "/img/openfreemap.png?v=1",
         OSM: "/img/OSM.png?v=1"
     };
 

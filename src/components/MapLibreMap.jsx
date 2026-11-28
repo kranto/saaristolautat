@@ -80,6 +80,10 @@ const COMPLEMENTARY_FOREST = {
   archive: 'terrain-landcover-fill-r1.pmtiles',
   attribution: 'Lähde: Syke, Maanpeite 2 m 2022 (CC BY 4.0), kartografisesti pehmennetty'
 };
+const CYCLING_ROUTES = {
+  archive: 'cycling-routes-r3.pmtiles',
+  attribution: '© OpenStreetMap contributors'
+};
 const landcoverParameter = mapParameters.get('landcover');
 const COMPLEMENTARY_LANDCOVER_ENABLED = !SHOW_MAP_DEBUG || landcoverParameter !== '0';
 const COMPLEMENTARY_FOREST_ENABLED = COMPLEMENTARY_LANDCOVER_ENABLED;
@@ -99,6 +103,24 @@ const DISTANCE_SIGN_MAX_TEXT_SIZE = 14.4;
 const DISTANCE_SIGN_MAX_ZOOM = 13;
 const MAP_MAX_ZOOM = 17;
 const LAYER_MAX_ZOOM = MAP_MAX_ZOOM + 1;
+const CYCLING_LAYER_IDS = [
+  'cycling-designated-road-casing',
+  'cycling-designated-road',
+  'cycling-cycleway-casing',
+  'cycling-cycleway',
+  'cycling-route-local-casing',
+  'cycling-route-local',
+  'cycling-route-regional-casing',
+  'cycling-route-regional',
+  'cycling-route-major-casing',
+  'cycling-route-major',
+  'cycling-route-local-unpaved-casing',
+  'cycling-route-local-unpaved',
+  'cycling-route-regional-unpaved-casing',
+  'cycling-route-regional-unpaved',
+  'cycling-route-major-unpaved-casing',
+  'cycling-route-major-unpaved'
+];
 const distanceSignTextSize = zoom => {
   const progress = Math.max(0, Math.min(1,
     (zoom - DISTANCE_SIGN_MIN_ZOOM) / (DISTANCE_SIGN_FULL_SIZE_ZOOM - DISTANCE_SIGN_MIN_ZOOM)));
@@ -792,6 +814,209 @@ function addComplementaryLandcover(map, tuning) {
   }, beforeLayer);
 }
 
+function addCyclingLayers(map) {
+  if (!map.getSource('cycling-routes')) {
+    const archiveUrl = new URL(`/data/tiles/${CYCLING_ROUTES.archive}`, window.location.origin);
+    map.addSource('cycling-routes', {
+      type: 'vector',
+      url: `pmtiles://${archiveUrl.href}`,
+      attribution: CYCLING_ROUTES.attribution
+    });
+  }
+  if (map.getLayer('cycling-cycleway')) return;
+
+  const beforeLayer = map.getStyle().layers.find(layer => (
+    layer['source-layer'] === 'transportation_name'
+  ))?.id;
+  const bicycleAccessFilter = ['match', ['get', 'bicycle'],
+    ['yes', 'designated', 'official', 'permissive'], true, false];
+  const cyclewayFilter = ['all',
+    ['==', ['geometry-type'], 'LineString'],
+    ['==', ['get', 'class'], 'path'],
+    ['any',
+      ['==', ['get', 'subclass'], 'cycleway'],
+      bicycleAccessFilter
+    ]
+  ];
+  const designatedRoadFilter = ['all',
+    ['==', ['geometry-type'], 'LineString'],
+    ['!=', ['get', 'class'], 'path'],
+    bicycleAccessFilter
+  ];
+  const visibility = { visibility: 'none' };
+
+  map.addLayer({
+    id: 'cycling-designated-road-casing',
+    type: 'line',
+    source: 'openmaptiles',
+    'source-layer': 'transportation',
+    minzoom: 11,
+    filter: designatedRoadFilter,
+    layout: { ...visibility, 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': '#ffffff',
+      'line-opacity': 0.92,
+      'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2.2, 14, 4.6, 17, 8]
+    }
+  }, beforeLayer);
+  map.addLayer({
+    id: 'cycling-designated-road',
+    type: 'line',
+    source: 'openmaptiles',
+    'source-layer': 'transportation',
+    minzoom: 11,
+    filter: designatedRoadFilter,
+    layout: { ...visibility, 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': '#147f73',
+      'line-opacity': 0.95,
+      'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.3, 14, 2.8, 17, 5]
+    }
+  }, beforeLayer);
+  map.addLayer({
+    id: 'cycling-cycleway-casing',
+    type: 'line',
+    source: 'openmaptiles',
+    'source-layer': 'transportation',
+    minzoom: 13,
+    filter: cyclewayFilter,
+    layout: { ...visibility, 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': '#ffffff',
+      'line-opacity': 0.96,
+      'line-width': ['interpolate', ['linear'], ['zoom'], 13, 4, 15, 6.6, 17, 10]
+    }
+  }, beforeLayer);
+  map.addLayer({
+    id: 'cycling-cycleway',
+    type: 'line',
+    source: 'openmaptiles',
+    'source-layer': 'transportation',
+    minzoom: 13,
+    filter: cyclewayFilter,
+    layout: { ...visibility, 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': '#006fbd',
+      'line-opacity': 1,
+      'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2, 15, 4, 17, 6]
+    }
+  }, beforeLayer);
+
+  const addRouteLayers = ({
+    id,
+    minzoom,
+    filter,
+    color,
+    width,
+    dasharray,
+    opacity = 0.70,
+    casingOpacity = 0.95
+  }) => {
+    map.addLayer({
+      id: `${id}-casing`,
+      type: 'line',
+      source: 'cycling-routes',
+      'source-layer': 'cycling_routes',
+      minzoom,
+      filter,
+      layout: { ...visibility, 'line-cap': 'butt', 'line-join': 'round' },
+      paint: {
+        'line-color': 'rgba(255,255,255,0.96)',
+        'line-opacity': casingOpacity,
+        'line-width': ['interpolate', ['linear'], ['zoom'], minzoom, width[0] + 2, 14, width[1] + 2.4]
+      }
+    }, beforeLayer);
+    map.addLayer({
+      id,
+      type: 'line',
+      source: 'cycling-routes',
+      'source-layer': 'cycling_routes',
+      minzoom,
+      filter,
+      layout: { ...visibility, 'line-cap': 'butt', 'line-join': 'round' },
+      paint: {
+        'line-color': color,
+        'line-opacity': opacity,
+        'line-width': ['interpolate', ['linear'], ['zoom'], minzoom, width[0], 14, width[1]],
+        ...(dasharray ? { 'line-dasharray': dasharray } : {})
+      }
+    }, beforeLayer);
+  };
+
+  addRouteLayers({
+    id: 'cycling-route-local',
+    minzoom: 10,
+    filter: ['<=', ['get', 'rank'], 1],
+    color: '#176b4d',
+    width: [1, 2.4],
+    opacity: 0.88
+  });
+  addRouteLayers({
+    id: 'cycling-route-regional',
+    minzoom: 8,
+    filter: ['==', ['get', 'rank'], 2],
+    color: '#176b4d',
+    width: [2.6, 6],
+    opacity: 0.55,
+    casingOpacity: 0.25
+  });
+  addRouteLayers({
+    id: 'cycling-route-major',
+    minzoom: 7,
+    filter: ['>=', ['get', 'rank'], 3],
+    color: '#176b4d',
+    width: [2.6, 7.2],
+    opacity: 0.55,
+    casingOpacity: 0.25
+  });
+  addRouteLayers({
+    id: 'cycling-route-local-unpaved',
+    minzoom: 10,
+    filter: ['all',
+      ['<=', ['get', 'rank'], 1],
+      ['==', ['get', 'surface_class'], 'unpaved']
+    ],
+    color: '#176b4d',
+    width: [1, 2.4],
+    dasharray: [1.4, 1.5],
+    opacity: 0.88,
+    casingOpacity: 0.85
+  });
+  addRouteLayers({
+    id: 'cycling-route-regional-unpaved',
+    minzoom: 10,
+    filter: ['all',
+      ['==', ['get', 'rank'], 2],
+      ['==', ['get', 'surface_class'], 'unpaved']
+    ],
+    color: '#176b4d',
+    width: [2.6, 6],
+    dasharray: [1.4, 2.2],
+    opacity: 0.55,
+    casingOpacity: 0.65
+  });
+  addRouteLayers({
+    id: 'cycling-route-major-unpaved',
+    minzoom: 10,
+    filter: ['all',
+      ['>=', ['get', 'rank'], 3],
+      ['==', ['get', 'surface_class'], 'unpaved']
+    ],
+    color: '#176b4d',
+    width: [2.6, 7.2],
+    dasharray: [1.4, 1.0],
+    opacity: 0.55,
+    casingOpacity: 0.65
+  });
+}
+
+function setCyclingVisibility(map, mapTypeId) {
+  const visibility = mapTypeId === 'cycling' ? 'visible' : 'none';
+  CYCLING_LAYER_IDS.forEach(layerId => {
+    if (map.getLayer(layerId)) map.setLayoutProperty(layerId, 'visibility', visibility);
+  });
+}
+
 function addComplementaryForest(map, tuning) {
   if (!COMPLEMENTARY_FOREST_ENABLED) return;
 
@@ -1055,7 +1280,7 @@ function setComplementaryLandcoverVisibility(map, mapTypeId, landcoverVisible) {
     map.setLayoutProperty(
       'complementary-urban-fill',
       'visibility',
-      mapTypeId === 'openfreemap' ? 'visible' : 'none'
+      ['openfreemap', 'cycling'].includes(mapTypeId) ? 'visible' : 'none'
     );
   }
 }
@@ -1064,6 +1289,7 @@ function applyOpenFreeMapAppearance(map, mapTypeId, tuning) {
   const style = map.getStyle();
   if (!style?.layers) return;
   const terrain = mapTypeId === 'openfreemapTerrain';
+  const cycling = mapTypeId === 'cycling';
   if (map.getLayer('pier-area-fill')) {
     map.setPaintProperty('pier-area-fill', 'fill-color', terrain ? TERRAIN_PIER_COLOR : SIMPLE_PIER_COLOR);
     map.setPaintProperty(
@@ -1093,15 +1319,28 @@ function applyOpenFreeMapAppearance(map, mapTypeId, tuning) {
         LAND_DETAIL_ZOOM_START, '#dce7f3',
         LAND_DETAIL_ZOOM_END, '#61bfe5'
       ] : '#dce7f3');
-    } else if (sourceLayer === 'transportation' && layer.type === 'line') {
+    } else if (sourceLayer === 'transportation' && layer.type === 'line'
+      && !CYCLING_LAYER_IDS.includes(layer.id)) {
       const simplified = !terrain;
       const layerId = layer.id.toLowerCase();
+      const isCasing = layerId.includes('casing');
+      const isMotorway = layerId.includes('motorway');
+      const isMainRoad = ['motorway', 'trunk', 'primary', 'secondary']
+        .some(roadClass => layerId.includes(roadClass));
+      const isMinorRoad = ['minor', 'street'].some(roadClass => layerId.includes(roadClass));
+      const isPath = ['path', 'pedestrian', 'track'].some(roadClass => layerId.includes(roadClass));
       map.setPaintProperty(
         layer.id,
         'line-color',
         transportationLineColorExpression(layerId, simplified)
       );
       map.setPaintProperty(layer.id, 'line-width', transportationLineWidthExpression(layerId, simplified));
+      map.setPaintProperty(layer.id, 'line-opacity', cycling
+        ? (isMotorway ? (isCasing ? 0.06 : 0.1)
+          : isPath ? 0.12 : isCasing ? 0.22 : isMainRoad ? 0.34 : isMinorRoad ? 0.24 : 0.20)
+        : (isMinorRoad ? (isCasing ? 0.95 : 0.98) : isMainRoad || isCasing ? 0.9 : 0.72));
+    } else if (layer.id.startsWith('custom-roads-') && layer.type === 'line') {
+      map.setPaintProperty(layer.id, 'line-opacity', cycling ? 0.3 : 1);
     }
 
     if (sourceLayer === 'landcover' || sourceLayer === 'park') {
@@ -1151,6 +1390,7 @@ function setBaseMap(map, mapTypeId, tuning, landcoverVisible, terrainTestTuning,
   });
   applyOpenFreeMapAppearance(map, mapTypeId, tuning);
   setComplementaryLandcoverVisibility(map, mapTypeId, landcoverVisible);
+  setCyclingVisibility(map, mapTypeId);
   applyTerrainTestTuning(map, mapTypeId, terrainTestTuning, terrainOverlays);
 }
 
@@ -2035,6 +2275,7 @@ function MapLibreMap({ data, geojson, dispatch, embedded = false, layers, locale
       if (map.getSource('archipelago-target')) return;
       if (!isOfflineMap(map)) {
         customizeBaseMap(map);
+        addCyclingLayers(map);
         addComplementaryForest(map, landcoverTuningRef.current);
         addComplementaryLandcover(map, landcoverTuningRef.current);
         addRasterBaseMaps(map);
@@ -2230,7 +2471,11 @@ function MapLibreMap({ data, geojson, dispatch, embedded = false, layers, locale
           id: `custom-roads-${range}`, type: 'line', source: 'saaristolautat',
           filter: ['all', ['==', ['get', 'kind'], 'road'], ['==', ['get', 'objectMinZoom'], minZoom], ['==', ['get', 'objectMaxZoom'], maxZoom]],
           minzoom: minZoom, maxzoom: isOfflineMap(map) ? OFFLINE_MAX_ZOOM + 1 : maxZoom + 1,
-          paint: { 'line-color': '#8a7d6a', 'line-width': 1, 'line-opacity': 1 }
+          paint: {
+            'line-color': '#8a7d6a',
+            'line-width': 1,
+            'line-opacity': mapTypeRef.current === 'cycling' ? 0.3 : 1
+          }
         });
       });
       map.addLayer({

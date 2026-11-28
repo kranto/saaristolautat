@@ -123,6 +123,7 @@ const messagesRaw = { // FI SV EN
     mapTypes: {
         openfreemap: ["OpenFreeMap", "OpenFreeMap", "OpenFreeMap"],
         openfreemapTerrain: ["OpenFreeMap maasto", "OpenFreeMap terräng", "OpenFreeMap terrain"],
+        cycling: ["Pyöräilykartta", "Cykelkarta", "Cycling map"],
         contours: ["Korkeuskäyrät", "Höjdkurvor", "Contour lines"],
         hillshade: ["Rinnevarjostus", "Terrängskuggning", "Hillshade"],
         OSM: ["OpenStreetMap", "OpenStreetMap", "OpenStreetMap"],
