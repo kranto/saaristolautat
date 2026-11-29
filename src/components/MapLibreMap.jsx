@@ -1021,7 +1021,7 @@ function addCyclingLayers(map) {
     paint: {
       'line-color': '#ffffff',
       'line-opacity': 0.96,
-      'line-width': ['interpolate', ['linear'], ['zoom'], 13, 4, 15, 6.6, 17, 10]
+      'line-width': ['interpolate', ['linear'], ['zoom'], 13, 4, 15, 6, 17, 8.5]
     }
   }, beforeLayer);
   map.addLayer({
@@ -1035,7 +1035,7 @@ function addCyclingLayers(map) {
     paint: {
       'line-color': '#006fbd',
       'line-opacity': 1,
-      'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2, 15, 4, 17, 6]
+      'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2, 15, 3.5, 17, 5]
     }
   }, beforeLayer);
 
@@ -1095,7 +1095,7 @@ function addCyclingLayers(map) {
     color: '#176b4d',
     width: [2.6, 6],
     opacity: 0.55,
-    casingOpacity: 0.25
+    casingOpacity: ['interpolate', ['linear'], ['zoom'], 8, 0.25, 12, 0.35, 14, 0.85]
   });
   addRouteLayers({
     id: 'cycling-route-major',
@@ -1104,7 +1104,7 @@ function addCyclingLayers(map) {
     color: '#176b4d',
     width: [2.6, 7.2],
     opacity: 0.55,
-    casingOpacity: 0.25
+    casingOpacity: ['interpolate', ['linear'], ['zoom'], 7, 0.25, 12, 0.35, 14, 0.85]
   });
   addRouteLayers({
     id: 'cycling-route-local-unpaved',
