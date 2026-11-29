@@ -9,7 +9,7 @@ class MapTypeSelector extends Component {
         this.state = { open: false, hasOpened: props.settingsOpen }
     }
 
-    mapTypes = ["openfreemap", "openfreemapTerrain", "cycling", "OSM"];
+    mapTypes = ["openfreemap", "cycling", "openfreemapTerrain", "OSM"];
 
     previewImages = {
         openfreemap: "/img/openfreemap.png?v=1",
@@ -71,6 +71,20 @@ class MapTypeSelector extends Component {
                 >
                     <div className="mapSelectOption__preview">
                         <div className="text">{L2("mapTypes." + mapType)}</div>
+                        {mapType === "cycling" && (
+                            <svg className="mapSelectOption__cyclingIcon" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle className="mapSelectOption__cyclingIconBackground" cx="32" cy="32" r="28" />
+                                <g className="mapSelectOption__cyclingIconBike">
+                                    <circle cx="19" cy="27" r="7" />
+                                    <circle cx="43" cy="27" r="7" />
+                                    <path d="M19 27 29 17 35 27 19 27M29 17H40L43 27M26 14H32M40 17 43 13H47" />
+                                </g>
+                                <g className="mapSelectOption__cyclingIconWaves">
+                                    <path d="M13 41c4-3 8 3 12 0s8 3 12 0 8 3 14 0" />
+                                    <path d="M13 47c4-3 8 3 12 0s8 3 12 0 8 3 14 0" />
+                                </g>
+                            </svg>
+                        )}
                     </div>
                     {terrainOption && (
                         <div className="terrainOverlayOptions" onClick={event => event.stopPropagation()}>

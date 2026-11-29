@@ -121,8 +121,8 @@ const messagesRaw = { // FI SV EN
         trafficinfo: ["Liikennetietojen lähde", "Trafikuppgifternas källa", "Source of traffic information"],
     },
     mapTypes: {
-        openfreemap: ["OpenFreeMap", "OpenFreeMap", "OpenFreeMap"],
-        openfreemapTerrain: ["OpenFreeMap maasto", "OpenFreeMap terräng", "OpenFreeMap terrain"],
+        openfreemap: ["Tiekartta", "Vägkarta", "Road map"],
+        openfreemapTerrain: ["Maastokartta", "Terrängkarta", "Terrain map"],
         cycling: ["Pyöräilykartta", "Cykelkarta", "Cycling map"],
         contours: ["Korkeuskäyrät", "Höjdkurvor", "Contour lines"],
         hillshade: ["Rinnevarjostus", "Terrängskuggning", "Hillshade"],
