@@ -96,6 +96,19 @@ const CYCLING_SEA_CONNECTIONS = [
     from: [21.69396, 60.4674],
     control: [21.66937, 60.50065],
     to: [21.61341, 60.49925]
+  },
+  {
+    id: 'kasnas-bengtskar',
+    from: [22.412002, 59.921237],
+    control: [22.34, 59.82],
+    to: [22.500117, 59.723477],
+    symbolT: 0.65
+  },
+  {
+    id: 'bengtskar-hanko',
+    from: [22.500117, 59.723477],
+    control: [22.76, 59.72],
+    to: [22.9637498, 59.8192902]
   }
 ];
 const landcoverParameter = mapParameters.get('landcover');
@@ -832,7 +845,7 @@ function addComplementaryLandcover(map, tuning) {
 
 function cyclingSeaConnectionData() {
   const features = [];
-  CYCLING_SEA_CONNECTIONS.forEach(({ id, from, control, to }) => {
+  CYCLING_SEA_CONNECTIONS.forEach(({ id, from, control, to, symbolT = 0.5 }) => {
     const coordinates = Array.from({ length: 33 }, (_, index) => {
       const t = index / 32;
       const inverse = 1 - t;
@@ -849,7 +862,7 @@ function cyclingSeaConnectionData() {
     features.push({
       type: 'Feature',
       properties: { id, kind: 'symbol' },
-      geometry: { type: 'Point', coordinates: coordinates[16] }
+      geometry: { type: 'Point', coordinates: coordinates[Math.round(symbolT * 32)] }
     });
   });
   return { type: 'FeatureCollection', features };
@@ -869,7 +882,7 @@ function addCyclingSeaConnectionImage(map) {
   context.fillStyle = '#ffffff';
   context.fill();
   context.strokeStyle = green;
-  context.lineWidth = 4;
+  context.lineWidth = 3;
   context.stroke();
 
   context.strokeStyle = green;
@@ -1122,8 +1135,8 @@ function addCyclingLayers(map) {
     layout: { ...visibility, 'line-cap': 'round', 'line-join': 'round' },
     paint: {
       'line-color': '#176b4d',
-      'line-opacity': 0.65,
-      'line-width': ['interpolate', ['linear'], ['zoom'], 7, 2, 11, 3.4],
+      'line-opacity': 0.55,
+      'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.5, 11, 2.4],
       'line-dasharray': [2.5, 2]
     }
   }, beforeLayer);
