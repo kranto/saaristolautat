@@ -117,6 +117,15 @@ const CYCLING_SEA_CONNECTIONS = [
     from: [22.500117, 59.723477],
     control: [22.76, 59.72],
     to: [22.9637498, 59.8192902]
+  },
+  {
+    id: 'skarpnato-snacko',
+    routeRef: 'skarpnatosnacko',
+    subtype: 'conn5',
+    from: [19.761529, 60.32686],
+    control: [19.73714, 60.35246],
+    to: [19.793711, 60.35636],
+    symbolT: 0.56
   }
 ];
 const landcoverParameter = mapParameters.get('landcover');
