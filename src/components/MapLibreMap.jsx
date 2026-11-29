@@ -87,18 +87,24 @@ const CYCLING_ROUTES = {
 const CYCLING_SEA_CONNECTIONS = [
   {
     id: 'roslax-torsholma',
+    routeRef: 'houtskarrutt',
+    subtype: 'conn4',
     from: [21.33517, 60.23341],
     control: [21.05, 60.27],
     to: [21.07092, 60.36376]
   },
   {
     id: 'teersalo-hakkenpaa',
+    routeRef: 'velkuataivassalo',
+    subtype: 'conn4',
     from: [21.69396, 60.4674],
     control: [21.66937, 60.50065],
     to: [21.61341, 60.49925]
   },
   {
     id: 'kasnas-bengtskar',
+    routeRef: 'kasnasbengtskar',
+    subtype: 'conn5',
     from: [22.412002, 59.921237],
     control: [22.34, 59.82],
     to: [22.500117, 59.723477],
@@ -106,6 +112,8 @@ const CYCLING_SEA_CONNECTIONS = [
   },
   {
     id: 'bengtskar-hanko',
+    routeRef: 'hankobengtskar',
+    subtype: 'conn5',
     from: [22.500117, 59.723477],
     control: [22.76, 59.72],
     to: [22.9637498, 59.8192902]
@@ -148,6 +156,7 @@ const CYCLING_LAYER_IDS = [
   'cycling-route-major-unpaved-casing',
   'cycling-route-major-unpaved',
   'cycling-sea-connection-line',
+  'cycling-sea-connection-hit',
   'cycling-sea-connection-symbol',
   'distance-pins'
 ];
@@ -846,7 +855,7 @@ function addComplementaryLandcover(map, tuning) {
 
 function cyclingSeaConnectionData() {
   const features = [];
-  CYCLING_SEA_CONNECTIONS.forEach(({ id, from, control, to, symbolT = 0.5 }) => {
+  CYCLING_SEA_CONNECTIONS.forEach(({ id, routeRef, subtype, from, control, to, symbolT = 0.5 }) => {
     const coordinates = Array.from({ length: 33 }, (_, index) => {
       const t = index / 32;
       const inverse = 1 - t;
@@ -857,7 +866,7 @@ function cyclingSeaConnectionData() {
     });
     features.push({
       type: 'Feature',
-      properties: { id, kind: 'connection' },
+      properties: { id, kind: 'connection', ref: routeRef, subtype, seaConnection: true },
       geometry: { type: 'LineString', coordinates }
     });
     features.push({
@@ -1139,6 +1148,19 @@ function addCyclingLayers(map) {
       'line-opacity': 0.55,
       'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.5, 11, 2.4],
       'line-dasharray': [2.5, 2]
+    }
+  }, beforeLayer);
+  map.addLayer({
+    id: 'cycling-sea-connection-hit',
+    type: 'line',
+    source: 'cycling-sea-connections',
+    minzoom: 8,
+    filter: ['==', ['get', 'kind'], 'connection'],
+    layout: { ...visibility, 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': '#000000',
+      'line-width': 18,
+      'line-opacity': 0.001
     }
   }, beforeLayer);
   map.addLayer({
@@ -2831,7 +2853,10 @@ function MapLibreMap({ data, geojson, dispatch, embedded = false, layers, locale
         });
         });
       }
-      registerInteractions(routeHitLayers.map(layer => layer.id));
+      registerInteractions([
+        ...routeHitLayers.map(layer => layer.id),
+        ...(map.getLayer('cycling-sea-connection-hit') ? ['cycling-sea-connection-hit'] : [])
+      ]);
 
       const routeCount = sourceData.features.filter(feature => feature.properties.kind === 'route').length;
       const pierCount = sourceData.features.filter(feature => feature.properties.kind === 'pier').length;
@@ -2844,6 +2869,9 @@ function MapLibreMap({ data, geojson, dispatch, embedded = false, layers, locale
     function registerInteractions(routeLayers) {
       if (interactionsRegistered) return;
       interactionsRegistered = true;
+      const interactionFeatureName = feature => feature.properties.seaConnection
+        ? localizedName(data.routes?.[feature.properties.ref], locale)
+        : feature.properties.name;
       routeLayers.forEach(layer => {
         onMapInteraction('mouseenter', layer, event => {
           const allHoveredFeatures = prioritizeRouteFeatures(map.queryRenderedFeatures(event.point, { layers: routeLayers }));
@@ -2853,7 +2881,7 @@ function MapLibreMap({ data, geojson, dispatch, embedded = false, layers, locale
             ? allHoveredFeatures.filter(item => item.properties.subtype === 'longdistance')
             : [feature];
           const refs = [...new Set(hoveredFeatures.map(item => item.properties.ref))];
-          const names = [...new Set(hoveredFeatures.map(item => item.properties.name).filter(Boolean))];
+          const names = [...new Set(hoveredFeatures.map(interactionFeatureName).filter(Boolean))];
           map.getCanvas().style.cursor = 'pointer';
           map.setFilter('route-hover-highlight', ['all', ['==', ['get', 'kind'], 'route'], ['in', ['get', 'ref'], ['literal', refs]]]);
           map.setFilter('cable-ferry-hover-highlight', ['all', ['==', ['get', 'kind'], 'cable-ferry-highlight'], ['in', ['get', 'ref'], ['literal', refs]]]);
@@ -2875,7 +2903,7 @@ function MapLibreMap({ data, geojson, dispatch, embedded = false, layers, locale
             ? allClickedFeatures.filter(item => item.properties.subtype === 'longdistance')
             : [feature];
           const refs = [...new Set(clickedFeatures.map(item => item.properties.ref))];
-          const names = [...new Set(clickedFeatures.map(item => item.properties.name).filter(Boolean))];
+          const names = [...new Set(clickedFeatures.map(interactionFeatureName).filter(Boolean))];
           hideMenuAndSettings();
           clearRouteHover(map, hoverPopupRef);
           map.setFilter('route-selected-highlight', ['all', ['==', ['get', 'kind'], 'route'], ['in', ['get', 'ref'], ['literal', refs]]]);
