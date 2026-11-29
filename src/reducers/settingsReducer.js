@@ -5,7 +5,6 @@ let initialSettings = savedSettings || getFromLocalStorage("settings") ||
 {
   layers: {
     ringroads: false,
-    distances: true,
     roadferries: true,
     conn4: true,
     conn5: true,

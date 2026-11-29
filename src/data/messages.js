@@ -135,7 +135,6 @@ const messagesRaw = { // FI SV EN
         conn4: ["Yhteysalukset", "Förbindelsefartyg", "Commuter ferries"],
         conn5: ["Risteilyreitit", "Kryssningsrutter", "Cruise routes"],
         ringroads: ["Rengastiet", "Ringvägar", "Ring roads"],
-        distances: ["Välimatkat", "Avstånd", "Distances"],
         live: ["Live", "Live", "Live"],
     },
     search: {

@@ -148,7 +148,8 @@ const CYCLING_LAYER_IDS = [
   'cycling-route-major-unpaved-casing',
   'cycling-route-major-unpaved',
   'cycling-sea-connection-line',
-  'cycling-sea-connection-symbol'
+  'cycling-sea-connection-symbol',
+  'distance-pins'
 ];
 const distanceSignTextSize = zoom => {
   const progress = Math.max(0, Math.min(1,
@@ -1144,7 +1145,7 @@ function addCyclingLayers(map) {
     id: 'cycling-sea-connection-symbol',
     type: 'symbol',
     source: 'cycling-sea-connections',
-    minzoom: 10,
+    minzoom: 9,
     filter: ['==', ['get', 'kind'], 'symbol'],
     layout: {
       ...visibility,
@@ -1982,8 +1983,7 @@ function applyLayerSettings(map, layers = {}) {
     conn4: ['connecting-routes-shadow', 'connecting-routes', 'connecting-routes-hit'],
     conn5: ['cruise-routes', 'cruise-routes-hit'],
     longdistanceferries: ['long-distance-routes', 'long-distance-routes-hit'],
-    ringroads: ['ring-roads'],
-    distances: ['distance-pins']
+    ringroads: ['ring-roads']
   };
   const styleLayerIds = styleLayers.map(layer => layer.id);
   styleLayerIds.forEach(id => {
@@ -2586,7 +2586,7 @@ function MapLibreMap({ data, geojson, dispatch, embedded = false, layers, locale
     const updateDistanceSigns = () => updateDistanceSignMarkers(
       map,
       distanceSignMarkersRef.current,
-      layersRef.current.distances
+      mapTypeRef.current === 'cycling'
     );
     const rebuildDistanceSigns = () => {
       removeDistanceSigns();
@@ -2768,7 +2768,12 @@ function MapLibreMap({ data, geojson, dispatch, embedded = false, layers, locale
       map.addLayer({
         id: 'distance-pins', type: 'symbol', source: 'saaristolautat',
         filter: ['==', ['get', 'kind'], 'pin'], minzoom: 10,
-        layout: { 'icon-image': ['concat', 'direction-pin-', ['get', 'subtype']], 'icon-size': 1.8, 'icon-allow-overlap': true }
+        layout: {
+          visibility: mapTypeRef.current === 'cycling' ? 'visible' : 'none',
+          'icon-image': ['concat', 'direction-pin-', ['get', 'subtype']],
+          'icon-size': 1.8,
+          'icon-allow-overlap': true
+        }
       });
 
       const pierStyles = [
@@ -2947,7 +2952,11 @@ function MapLibreMap({ data, geojson, dispatch, embedded = false, layers, locale
 
   useEffect(() => {
     applyLayerSettings(mapRef.current, layers);
-    updateDistanceSignMarkers(mapRef.current, distanceSignMarkersRef.current, layers.distances);
+    updateDistanceSignMarkers(
+      mapRef.current,
+      distanceSignMarkersRef.current,
+      mapTypeRef.current === 'cycling'
+    );
   }, [layers]);
 
   useEffect(() => {
@@ -3005,6 +3014,7 @@ function MapLibreMap({ data, geojson, dispatch, embedded = false, layers, locale
         terrainTestTuningRef.current,
         terrainOverlaysRef.current
       );
+      updateDistanceSignMarkers(map, distanceSignMarkersRef.current, mapTypeId === 'cycling');
     }
   }, [mapTypeId]);
 
