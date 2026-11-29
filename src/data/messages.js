@@ -121,8 +121,9 @@ const messagesRaw = { // FI SV EN
         trafficinfo: ["Liikennetietojen lähde", "Trafikuppgifternas källa", "Source of traffic information"],
     },
     mapTypes: {
-        openfreemap: ["OpenFreeMap", "OpenFreeMap", "OpenFreeMap"],
-        openfreemapTerrain: ["OpenFreeMap maasto", "OpenFreeMap terräng", "OpenFreeMap terrain"],
+        openfreemap: ["Tiekartta", "Vägkarta", "Road map"],
+        openfreemapTerrain: ["Maastokartta", "Terrängkarta", "Terrain map"],
+        cycling: ["Pyöräilykartta", "Cykelkarta", "Cycling map"],
         contours: ["Korkeuskäyrät", "Höjdkurvor", "Contour lines"],
         hillshade: ["Rinnevarjostus", "Terrängskuggning", "Hillshade"],
         OSM: ["OpenStreetMap", "OpenStreetMap", "OpenStreetMap"],
@@ -134,7 +135,6 @@ const messagesRaw = { // FI SV EN
         conn4: ["Yhteysalukset", "Förbindelsefartyg", "Commuter ferries"],
         conn5: ["Risteilyreitit", "Kryssningsrutter", "Cruise routes"],
         ringroads: ["Rengastiet", "Ringvägar", "Ring roads"],
-        distances: ["Välimatkat", "Avstånd", "Distances"],
         live: ["Live", "Live", "Live"],
     },
     search: {

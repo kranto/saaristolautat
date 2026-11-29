@@ -5,7 +5,6 @@ let initialSettings = savedSettings || getFromLocalStorage("settings") ||
 {
   layers: {
     ringroads: false,
-    distances: true,
     roadferries: true,
     conn4: true,
     conn5: true,
@@ -33,7 +32,7 @@ initialSettings = {
 };
 
 // Migrate saved settings for retired map types to the default base map.
-if (!["openfreemap", "openfreemapTerrain", "OSM"].includes(initialSettings.mapTypeId)) {
+if (!["openfreemap", "openfreemapTerrain", "cycling", "OSM"].includes(initialSettings.mapTypeId)) {
   initialSettings.mapTypeId = 'openfreemap';
 }
 

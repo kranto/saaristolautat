@@ -12,7 +12,6 @@ class SettingsLayers extends Component {
     { id: "cbconn4", target: "conn4" },
     { id: "cbrist", target: "conn5" },
     { id: "cbring", target: "ringroads" },
-    { id: "cbdist", target: "distances" },
     { id: "cblive", target: "live" },
   ];
 
