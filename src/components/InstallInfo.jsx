@@ -61,9 +61,9 @@ export default class InstallInfo extends Component {
           </>
         )}
         <p>{message([
-          'Aiemmin ladatut reittitiedot, offline-kartta ja avatut aikataulukuvat toimivat myös ilman verkkoyhteyttä. Live-tiedot tarvitsevat internetyhteyden.',
-          'Tidigare hämtade ruttuppgifter, offlinekartan och öppnade tidtabellsbilder fungerar även utan internetanslutning. Liveuppgifter kräver internetanslutning.',
-          'Previously loaded route information, the offline map and opened timetable images also work offline. Live information requires an internet connection.'
+          'Asennettu sovellus toimii myös ilman verkkoyhteyttä: aiemmin ladatut reittitiedot, offline-kartta ja avatut aikataulukuvat ovat käytettävissä. Live-tiedot tarvitsevat internetyhteyden.',
+          'Den installerade appen fungerar även utan internetanslutning: tidigare hämtade ruttuppgifter, offlinekartan och öppnade tidtabellsbilder är tillgängliga. Liveuppgifter kräver internetanslutning.',
+          'The installed app also works without an internet connection: previously loaded route information, the offline map and opened timetable images remain available. Live information requires an internet connection.'
         ], locale)}</p>
       </div>
     );
